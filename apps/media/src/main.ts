@@ -8,21 +8,25 @@ async function bootstrap() {
   process.title = 'media';
 
   const logger = new Logger('MediaBootstrap');
-  const port = Number(process.env.MEDIA_TCP_PORT) || 4012;
+  const rmqUrl = process.env.RABBITMQ_URL ?? 'amqp://localhost:5672';
+  const queue = process.env.MEDIA_QUEUE ?? 'media_queue';
 
-  // create a microservice using TCP transport
+  // create a microservice using RMQ transport
   const app = await NestFactory.createMicroservice<MicroserviceOptions>(
     MediaModule,
     {
-      transport: Transport.TCP,
+      transport: Transport.RMQ,
       options: {
-        host: '0.0.0.0',
-        port,
+        urls: [rmqUrl],
+        queue: queue,
+        queueOptions: {
+          durable: false,
+        },
       },
     },
   );
   app.enableShutdownHooks();
   await app.listen();
-  logger.log(`Media microservice (TCP) listening on port ${port}`);
+  logger.log(`Media microservice (RMQ) listening on ${queue} via ${rmqUrl}`);
 }
 bootstrap();
